@@ -1,9 +1,0 @@
-# Direct dependencies of src/*.py. Everything here installs from ready-made wheels (no C++
-# compiler needed). Face detection/recognition runs through OpenCV itself (YuNet + SFace
-# ONNX models), so the old insightface + onnxruntime packages are no longer required.
-# `install.py` installs this file for you.
-pillow>=10.1
-opencv-python>=4.8
-ImageHash>=4.3
-numpy>=1.26
-requests>=2.31
