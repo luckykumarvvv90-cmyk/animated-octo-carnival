@@ -20,14 +20,31 @@ jobs:
         shell: pwsh
         run: choco install innosetup -y --no-progress
 
+      - name: Check that every file the installer needs is present
+        shell: pwsh
+        run: |
+          Get-ChildItem installer, installer/payload | Format-Table Name, Length
+          $missing = @()
+          foreach ($f in 'installer/AlbumStudio.iss', 'installer/AlbumStudio.ico', 'installer/payload/python-3.12.10-amd64.exe', 'AlbumStudio.cmd', 'install.py', 'requirements.txt', 'src/app.py') {
+            if (-not (Test-Path $f)) { $missing += $f }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Host "MISSING FILES: $($missing -join ', ')"
+            exit 1
+          }
+
       - name: Build AlbumStudio-Setup.exe
         shell: pwsh
-        working-directory: installer
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { $iscc = "$env:ProgramFiles\Inno Setup 6\ISCC.exe" }
-          & $iscc AlbumStudio.iss
+          $iscc = $null
+          foreach ($p in "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") {
+            if (Test-Path $p) { $iscc = $p; break }
+          }
+          if (-not $iscc) { Write-Host "ISCC.exe not found"; exit 1 }
+          $script = (Resolve-Path installer/AlbumStudio.iss).Path
+          & $iscc $script
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem installer/Output | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
